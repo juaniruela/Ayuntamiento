@@ -1,0 +1,59 @@
+name: Compilar y publicar la app
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versión a publicar (ej. 1.0.1). Si se deja vacío solo compila.'
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Calcular versión
+        id: v
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then V="${GITHUB_REF_NAME#v}"
+          elif [ -n "${{ github.event.inputs.version }}" ]; then V="${{ github.event.inputs.version }}"
+          else V="0.0.${{ github.run_number }}"; fi
+          echo "nombre=$V" >> "$GITHUB_OUTPUT"
+          echo "codigo=$(( ${{ github.run_number }} + 100 ))" >> "$GITHUB_OUTPUT"
+
+      - name: Compilar APK firmado
+        run: gradle assembleRelease -PversionName=${{ steps.v.outputs.nombre }} -PversionCode=${{ steps.v.outputs.codigo }} --no-daemon
+
+      - name: Renombrar APK
+        run: cp app/build/outputs/apk/release/app-release.apk Ayuntamiento-${{ steps.v.outputs.nombre }}.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: Ayuntamiento-${{ steps.v.outputs.nombre }}.apk
+
+      - name: Publicar versión (Release)
+        if: github.ref_type == 'tag' || github.event.inputs.version != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.nombre }}
+          name: Versión ${{ steps.v.outputs.nombre }}
+          generate_release_notes: true
+          files: Ayuntamiento-${{ steps.v.outputs.nombre }}.apk
