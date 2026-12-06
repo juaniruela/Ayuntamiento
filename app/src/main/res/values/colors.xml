@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="marino">#00205B</color>
+    <color name="acento">#2F6FD6</color>
+    <color name="rojo">#C62828</color>
+    <color name="fondo">#F4F6FA</color>
+    <color name="texto">#222B3A</color>
+    <color name="gris">#667085</color>
+    <color name="blanco">#FFFFFF</color>
+</resources>

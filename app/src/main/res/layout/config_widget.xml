@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F4F6FA">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="20dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Configura tu widget" android:textSize="22sp" android:textStyle="bold" android:textColor="#00205B" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:textColor="#667085"
+            android:text="Se actualiza solo cada 30 minutos o al pulsar el icono ⟳ de la cabecera. Puedes cambiar estos ajustes quitando y volviendo a añadir el widget." />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="18dp" android:text="¿Qué datos quieres ver?" android:textStyle="bold" android:textColor="#222B3A" />
+        <Spinner android:id="@+id/sp_fuente" android:layout_width="match_parent" android:layout_height="48dp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:text="Número de elementos" android:textStyle="bold" android:textColor="#222B3A" />
+        <Spinner android:id="@+id/sp_cantidad" android:layout_width="match_parent" android:layout_height="48dp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:text="Aspecto" android:textStyle="bold" android:textColor="#222B3A" />
+        <Spinner android:id="@+id/sp_tema" android:layout_width="match_parent" android:layout_height="48dp" />
+        <CheckBox android:id="@+id/cb_resumen" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="10dp" android:text="Mostrar el resumen de cada elemento" />
+        <Button android:id="@+id/btn_guardar" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="22dp" android:text="Guardar widget" android:backgroundTint="#00205B" android:textColor="#FFFFFF" />
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Tema" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/marino</item>
+        <item name="colorOnPrimary">@color/blanco</item>
+        <item name="colorSecondary">@color/acento</item>
+        <item name="android:statusBarColor">@color/marino</item>
+        <item name="android:windowBackground">@color/fondo</item>
+    </style>
+</resources>
