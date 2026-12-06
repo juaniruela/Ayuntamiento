@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Ayuntamiento</string>
-    <string name="widget_desc">Avisos, noticias, agenda o tus incidencias en la pantalla de inicio</string>
+    <string name="widget_desc">Agenda semanal con avisos, noticias, eventos o tus incidencias, agrupados por día</string>
 </resources>

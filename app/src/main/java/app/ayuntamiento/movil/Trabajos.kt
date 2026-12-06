@@ -34,11 +34,9 @@ class WidgetsWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
         val ctx = applicationContext
         val mgr = AppWidgetManager.getInstance(ctx)
         val ids = mgr.getAppWidgetIds(ComponentName(ctx, WidgetProvider::class.java))
-        val fuentes = ids.map { Prefs.widgetFuente(ctx, it) }.toSet()
-        // Se descarga cada fuente una sola vez, aunque haya varios widgets que la usen
         var sinRed = false
-        for (f in fuentes) {
-            try { Api.cargar(ctx, f) } catch (e: Exception) { sinRed = true }
+        for (id in ids) {
+            try { Semanas.cargarWidget(ctx, id) } catch (e: Exception) { sinRed = true }
         }
         for (id in ids) WidgetProvider.pintar(ctx, mgr, id, sinRed)
         return Result.success()

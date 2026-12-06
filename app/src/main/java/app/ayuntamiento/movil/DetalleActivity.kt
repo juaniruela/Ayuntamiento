@@ -17,6 +17,12 @@ class DetalleActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
+        if (!intent.hasExtra("url") && intent.hasExtra("fuente")) {
+            // Elemento sin página propia (evento, incidencia…): se abre la lista en la app
+            startActivity(Intent(this, MainActivity::class.java).putExtra("fuente", intent.getStringExtra("fuente")))
+            finish()
+            return
+        }
         setContentView(R.layout.activity_detalle)
         val url = intent.getStringExtra("url") ?: Prefs.servidor(this)
         findViewById<TextView>(R.id.titulo).text = intent.getStringExtra("titulo") ?: "Ayuntamiento"

@@ -33,13 +33,26 @@ object Prefs {
 
     // ---- Configuración por widget ----
     private fun w(c: Context) = c.getSharedPreferences("widgets", Context.MODE_PRIVATE)
-    fun widgetFuente(c: Context, id: Int): Fuente = Fuente.desde(w(c).getString("w${id}_fuente", null))
-    fun widgetCantidad(c: Context, id: Int): Int = w(c).getInt("w${id}_cantidad", 4)
+    /** Contenidos que muestra el widget: avisos, noticias, eventos, incidencias (se pueden combinar). */
+    fun widgetTipos(c: Context, id: Int): List<String> =
+        (w(c).getString("w${id}_tipos", null) ?: "eventos,avisos").split(',').filter { it.isNotBlank() }
     fun widgetResumen(c: Context, id: Int): Boolean = w(c).getBoolean("w${id}_resumen", true)
     fun widgetTema(c: Context, id: Int): Int = w(c).getInt("w${id}_tema", 0)
-    fun widgetGuardar(c: Context, id: Int, f: Fuente, cantidad: Int, resumen: Boolean, tema: Int) =
-        w(c).edit().putString("w${id}_fuente", f.name).putInt("w${id}_cantidad", cantidad)
-            .putBoolean("w${id}_resumen", resumen).putInt("w${id}_tema", tema).apply()
-    fun widgetBorrar(c: Context, id: Int) =
-        w(c).edit().remove("w${id}_fuente").remove("w${id}_cantidad").remove("w${id}_resumen").remove("w${id}_tema").apply()
+    /** Semanas respecto a la actual: 0 = próximos 7 días, 1 = la siguiente, -1 = la anterior… */
+    fun widgetSemana(c: Context, id: Int): Int = w(c).getInt("w${id}_semana", 0)
+    fun widgetSemana(c: Context, id: Int, v: Int) = w(c).edit().putInt("w${id}_semana", v).apply()
+    fun widgetGuardar(c: Context, id: Int, tipos: List<String>, resumen: Boolean, tema: Int) =
+        w(c).edit().putString("w${id}_tipos", tipos.joinToString(",")).putBoolean("w${id}_resumen", resumen)
+            .putInt("w${id}_tema", tema).putInt("w${id}_semana", 0).apply()
+    /** Última semana descargada para este widget (JSON del servidor). */
+    fun widgetDatos(c: Context, id: Int): String? = w(c).getString("w${id}_json", null)
+    fun widgetDatos(c: Context, id: Int, json: String, clave: String) =
+        w(c).edit().putString("w${id}_json", json).putString("w${id}_clave", clave).putLong("w${id}_ts", System.currentTimeMillis()).apply()
+    fun widgetClave(c: Context, id: Int): String? = w(c).getString("w${id}_clave", null)
+    fun widgetHora(c: Context, id: Int): Long = w(c).getLong("w${id}_ts", 0L)
+    fun widgetBorrar(c: Context, id: Int) {
+        val e = w(c).edit()
+        for (k in listOf("tipos", "resumen", "tema", "semana", "json", "clave", "ts")) e.remove("w${id}_$k")
+        e.apply()
+    }
 }

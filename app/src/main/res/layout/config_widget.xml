@@ -7,13 +7,13 @@
             android:text="Configura tu widget" android:textSize="22sp" android:textStyle="bold" android:textColor="#00205B" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="6dp" android:textColor="#667085"
-            android:text="Se actualiza solo cada 30 minutos o al pulsar el icono ⟳ de la cabecera. Puedes cambiar estos ajustes quitando y volviendo a añadir el widget." />
+            android:text="Muestra los próximos 7 días agrupados por fecha. Usa las flechas ◀ ▶ del widget para pasar a la semana anterior o siguiente. Se actualiza cada 30 minutos o con el icono ⟳." />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="18dp" android:text="¿Qué datos quieres ver?" android:textStyle="bold" android:textColor="#222B3A" />
-        <Spinner android:id="@+id/sp_fuente" android:layout_width="match_parent" android:layout_height="48dp" />
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" android:text="Número de elementos" android:textStyle="bold" android:textColor="#222B3A" />
-        <Spinner android:id="@+id/sp_cantidad" android:layout_width="match_parent" android:layout_height="48dp" />
+            android:layout_marginTop="18dp" android:text="¿Qué quieres ver? (puedes marcar varios)" android:textStyle="bold" android:textColor="#222B3A" />
+        <CheckBox android:id="@+id/cb_eventos" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="📅 Agenda de eventos" />
+        <CheckBox android:id="@+id/cb_avisos" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="📢 Avisos para el móvil" />
+        <CheckBox android:id="@+id/cb_noticias" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="📰 Noticias" />
+        <CheckBox android:id="@+id/cb_incidencias" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="🧾 Mis incidencias (requiere iniciar sesión)" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="12dp" android:text="Aspecto" android:textStyle="bold" android:textColor="#222B3A" />
         <Spinner android:id="@+id/sp_tema" android:layout_width="match_parent" android:layout_height="48dp" />

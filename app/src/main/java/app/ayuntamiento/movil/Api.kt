@@ -102,6 +102,66 @@ object Api {
     }
 }
 
+/** Un elemento de la agenda semanal (evento, aviso, noticia o incidencia). */
+data class ItemSemana(val tipo: String, val id: Int, val titulo: String, val detalle: String, val hora: String, val url: String?)
+data class DiaSemana(val etiqueta: String, val hoy: Boolean, val items: List<ItemSemana>)
+data class Semana(val desde: String, val hasta: String, val dias: List<DiaSemana>)
+
+object Semanas {
+    private val f = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+
+    /** Fecha de inicio (yyyy-MM-dd) de la ventana de 7 días para un desplazamiento en semanas. */
+    fun desde(semana: Int): String {
+        val cal = java.util.Calendar.getInstance()
+        cal.add(java.util.Calendar.DAY_OF_YEAR, semana * 7)
+        return f.format(cal.time)
+    }
+
+    /** Tipos que se pueden pedir sin sesión; las incidencias exigen haber iniciado sesión. */
+    fun tiposPedidos(c: Context, tipos: List<String>): List<String> =
+        tipos.filter { it != "incidencias" || Prefs.token(c) != null }
+
+    fun clave(desde: String, tipos: List<String>) = desde + "|" + tipos.sorted().joinToString(",")
+
+    /** Descarga la semana de un widget y la guarda en su caché. */
+    fun cargarWidget(c: Context, id: Int) {
+        val tipos = tiposPedidos(c, Prefs.widgetTipos(c, id)).ifEmpty { listOf("eventos") }
+        val desde = desde(Prefs.widgetSemana(c, id))
+        val acc = "semana&desde=" + desde + "&tipos=" + tipos.joinToString(",")
+        val json = Api.get(c, acc, Prefs.token(c))
+        Prefs.widgetDatos(c, id, json.toString(), clave(desde, tipos))
+    }
+
+    fun analizar(texto: String?): Semana? {
+        if (texto == null) return null
+        return try {
+            val j = JSONObject(texto)
+            val dias = ArrayList<DiaSemana>()
+            val a = j.optJSONArray("dias") ?: JSONArray()
+            for (i in 0 until a.length()) {
+                val d = a.getJSONObject(i)
+                val its = ArrayList<ItemSemana>()
+                val ia = d.optJSONArray("items") ?: JSONArray()
+                for (k in 0 until ia.length()) {
+                    val o = ia.getJSONObject(k)
+                    its.add(ItemSemana(o.optString("tipo"), o.optInt("id"), o.optString("titulo"),
+                        if (o.isNull("detalle")) "" else o.optString("detalle"),
+                        if (o.isNull("hora")) "" else o.optString("hora"),
+                        if (o.isNull("url")) null else o.optString("url").ifBlank { null }))
+                }
+                dias.add(DiaSemana(d.optString("etiqueta"), d.optBoolean("hoy"), its))
+            }
+            Semana(j.optString("desde"), j.optString("hasta"), dias)
+        } catch (e: Exception) { null }
+    }
+
+    /** «06/12 – 12/12» a partir de dos fechas yyyy-MM-dd. */
+    fun rango(s: Semana?, desde: String): String {
+        fun corto(x: String) = if (x.length >= 10) x.substring(8, 10) + "/" + x.substring(5, 7) else x
+        return if (s == null) corto(desde) else corto(s.desde) + " – " + corto(s.hasta)
+    }
+}
+
 object Fechas {
     private val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US)
     private val corta = SimpleDateFormat("d MMM HH:mm", Locale("es", "ES"))
