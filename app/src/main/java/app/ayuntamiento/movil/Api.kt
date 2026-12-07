@@ -59,6 +59,49 @@ object Api {
         }
     }
 
+    /** Archivo para subir: nombre, tipo MIME y contenido. */
+    class Archivo(val nombre: String, val mime: String, val datos: ByteArray)
+
+    /** Envía un formulario con archivos adjuntos (campo «adjuntos[]»). */
+    fun postConArchivos(c: Context, accion: String, campos: Map<String, String>, archivos: List<Archivo>, token: String): JSONObject {
+        val limite = "----ayto" + System.currentTimeMillis()
+        val con = URL(Prefs.servidor(c) + "/api/movil.php?accion=" + accion).openConnection() as HttpURLConnection
+        try {
+            con.connectTimeout = 20000
+            con.readTimeout = 90000
+            con.requestMethod = "POST"
+            con.doOutput = true
+            con.setChunkedStreamingMode(0)
+            con.setRequestProperty("Accept", "application/json")
+            con.setRequestProperty("Authorization", "Bearer $token")
+            con.setRequestProperty("X-Api-Token", token)
+            con.setRequestProperty("Content-Type", "multipart/form-data; boundary=$limite")
+            con.outputStream.use { o ->
+                fun escribir(s: String) = o.write(s.toByteArray(Charsets.UTF_8))
+                for ((k, v) in campos) {
+                    escribir("--$limite\r\nContent-Disposition: form-data; name=\"$k\"\r\n\r\n$v\r\n")
+                }
+                for (a in archivos) {
+                    val nombre = a.nombre.replace("\"", "_").replace("\r", "").replace("\n", "")
+                    escribir("--$limite\r\nContent-Disposition: form-data; name=\"adjuntos[]\"; filename=\"$nombre\"\r\nContent-Type: ${a.mime}\r\n\r\n")
+                    o.write(a.datos)
+                    escribir("\r\n")
+                }
+                escribir("--$limite--\r\n")
+            }
+            val codigo = con.responseCode
+            val flujo = if (codigo < 400) con.inputStream else con.errorStream
+            val texto = flujo?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+            val json = try { JSONObject(texto) } catch (e: Exception) {
+                throw ApiException("El servidor no ha respondido correctamente ($codigo).", codigo)
+            }
+            if (codigo >= 400 || !json.optBoolean("ok", true)) throw ApiException(json.optString("error", "Error $codigo"), codigo)
+            return json
+        } finally {
+            con.disconnect()
+        }
+    }
+
     fun get(c: Context, accion: String, token: String? = null) = llamar(c, accion, "GET", null, token)
     fun post(c: Context, accion: String, cuerpo: JSONObject, token: String? = null) = llamar(c, accion, "POST", cuerpo, token)
 

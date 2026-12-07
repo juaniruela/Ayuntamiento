@@ -16,7 +16,10 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
+import java.io.File
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import org.json.JSONObject
@@ -35,6 +38,20 @@ class MainActivity : AppCompatActivity() {
     private var panel = "lista"
     private var deptos: List<Pair<Int, String>> = emptyList()
     private var urgencias: List<Pair<Int, String>> = emptyList()
+    private val adjuntos = mutableListOf<Uri>()
+    private var fotoUri: Uri? = null
+
+    private val elegirArchivos = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        val antes = adjuntos.size
+        for (u in uris) if (adjuntos.size < Adjuntos.MAX_ARCHIVOS) adjuntos.add(u)
+        if (antes + uris.size > Adjuntos.MAX_ARCHIVOS) aviso("Solo se pueden adjuntar ${Adjuntos.MAX_ARCHIVOS} archivos.")
+        mostrarAdjuntos()
+    }
+    private val hacerFoto = registerForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val u = fotoUri
+        if (ok && u != null && adjuntos.size < Adjuntos.MAX_ARCHIVOS) adjuntos.add(u)
+        mostrarAdjuntos()
+    }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -147,6 +164,23 @@ class MainActivity : AppCompatActivity() {
         findViewById<Spinner>(R.id.sp_tipo).adapter =
             ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf("Incidencia", "Sugerencia"))
         findViewById<Button>(R.id.btn_enviar).setOnClickListener { enviarIncidencia() }
+        findViewById<Button>(R.id.btn_adjuntar).setOnClickListener {
+            if (adjuntos.size >= Adjuntos.MAX_ARCHIVOS) { aviso("Máximo ${Adjuntos.MAX_ARCHIVOS} archivos."); return@setOnClickListener }
+            elegirArchivos.launch(arrayOf("image/*", "application/pdf", "text/plain", "application/msword",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-excel",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+        }
+        findViewById<Button>(R.id.btn_foto).setOnClickListener {
+            if (adjuntos.size >= Adjuntos.MAX_ARCHIVOS) { aviso("Máximo ${Adjuntos.MAX_ARCHIVOS} archivos."); return@setOnClickListener }
+            try {
+                val dir = File(cacheDir, "fotos").apply { mkdirs() }
+                val f = File.createTempFile("foto_", ".jpg", dir)
+                val u = FileProvider.getUriForFile(this, "$packageName.fotos", f)
+                fotoUri = u
+                hacerFoto.launch(u)
+            } catch (e: Exception) { aviso("No se pudo abrir la cámara: " + e.message) }
+        }
+        findViewById<Button>(R.id.btn_quitar_adj).setOnClickListener { adjuntos.clear(); mostrarAdjuntos() }
         findViewById<Button>(R.id.btn_mis).setOnClickListener { startActivity(Intent(this, MisIncidenciasActivity::class.java)) }
         findViewById<Button>(R.id.btn_salir).setOnClickListener {
             val t = Prefs.token(this)
@@ -154,6 +188,14 @@ class MainActivity : AppCompatActivity() {
             if (t != null) Thread { try { Api.post(this, "logout", JSONObject(), t) } catch (e: Exception) { } }.start()
             refrescarSesion(); Programador.refrescarWidgetsYa(this)
         }
+    }
+
+    private fun mostrarAdjuntos() {
+        val tv = findViewById<TextView>(R.id.tv_adjuntos)
+        val q = findViewById<Button>(R.id.btn_quitar_adj)
+        if (adjuntos.isEmpty()) { tv.visibility = View.GONE; q.visibility = View.GONE; return }
+        tv.text = adjuntos.size.toString() + " archivo(s): " + adjuntos.joinToString(", ") { Adjuntos.nombre(this, it) }
+        tv.visibility = View.VISIBLE; q.visibility = View.VISIBLE
     }
 
     private fun mostrarIncidencias() {
@@ -202,12 +244,23 @@ class MainActivity : AppCompatActivity() {
         if (pd > 0 && pd < deptos.size) cuerpo.put("departamento_id", deptos[pd].first)
         if (pu > 0 && pu < urgencias.size) cuerpo.put("urgencia_id", urgencias[pu].first)
         val btn = findViewById<Button>(R.id.btn_enviar); btn.isEnabled = false
+        val subir = adjuntos.toList()
         Thread {
             try {
-                Api.post(this, "incidencia", cuerpo, token)
+                if (subir.isEmpty()) {
+                    Api.post(this, "incidencia", cuerpo, token)
+                } else {
+                    val campos = mutableMapOf("tipo" to cuerpo.getString("tipo"), "asunto" to asunto, "descripcion" to desc)
+                    if (cuerpo.has("departamento_id")) campos["departamento_id"] = cuerpo.getInt("departamento_id").toString()
+                    if (cuerpo.has("urgencia_id")) campos["urgencia_id"] = cuerpo.getInt("urgencia_id").toString()
+                    val archivos = subir.mapNotNull { try { Adjuntos.preparar(this, it) } catch (e: Exception) { null } }
+                    if (archivos.size < subir.size) runOnUiThread { aviso("Algún archivo no se ha podido preparar (¿supera 7 MB?).") }
+                    Api.postConArchivos(this, "incidencia", campos, archivos, token)
+                }
                 runOnUiThread {
                     findViewById<EditText>(R.id.et_asunto).setText(""); findViewById<EditText>(R.id.et_desc).setText("")
-                    aviso("Gracias, hemos recibido tu envío.")
+                    adjuntos.clear(); mostrarAdjuntos()
+                    aviso("Gracias, hemos recibido tu envío. Te llegará un correo de confirmación.")
                 }
             } catch (e: ApiException) {
                 if (e.codigo == 401) { Prefs.cerrarSesion(this); runOnUiThread { refrescarSesion() } }

@@ -5,6 +5,9 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
         android:background="@color/marino" android:gravity="center_vertical" android:orientation="horizontal"
         android:paddingStart="16dp" android:paddingEnd="4dp">
+<ImageView android:id="@+id/logo" android:layout_width="36dp" android:layout_height="36dp"
+            android:layout_marginEnd="10dp" android:padding="3dp" android:src="@drawable/escudo"
+            android:background="@drawable/fondo_logo" android:contentDescription="Escudo del ayuntamiento" />
         <TextView android:id="@+id/titulo" android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:text="Ayuntamiento" android:textColor="@color/blanco"
             android:textSize="19sp" android:textStyle="bold" />
@@ -64,6 +67,18 @@
                     <EditText android:id="@+id/et_desc" android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:hint="Describe lo que ocurre y dónde (mín. 10 caracteres)" android:minLines="4" android:gravity="top"
                         android:inputType="textMultiLine|textCapSentences" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                        android:text="Fotos y archivos (opcional)" android:textStyle="bold" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                        <Button android:id="@+id/btn_foto" style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="📷 Hacer foto" />
+                        <Button android:id="@+id/btn_adjuntar" style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="📎 Adjuntar" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/tv_adjuntos" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:textColor="@color/gris" android:visibility="gone" />
+                    <Button android:id="@+id/btn_quitar_adj" style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Quitar adjuntos" android:visibility="gone" />
                     <Button android:id="@+id/btn_enviar" android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:layout_marginTop="12dp" android:text="Enviar al ayuntamiento" />
                     <Button android:id="@+id/btn_mis" style="@style/Widget.Material3.Button.OutlinedButton"
