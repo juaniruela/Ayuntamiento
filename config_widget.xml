@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F4F6FA">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="20dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Configura tu widget" android:textSize="22sp" android:textStyle="bold" android:textColor="#00205B" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:textColor="#667085"
+            android:text="Elige entre la agenda semanal de tu ayuntamiento (con flechas ◀ ▶ para cambiar de semana) o las últimas publicaciones de los ayuntamientos que sigues, agrupadas por ayuntamiento. Se actualiza solo o con el icono ⟳." />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="18dp" android:text="Tipo de widget" android:textStyle="bold" android:textColor="#222B3A" />
+        <RadioGroup android:id="@+id/rg_modo" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <RadioButton android:id="@+id/rb_semana" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="📅 Agenda semanal de mi ayuntamiento" />
+            <RadioButton android:id="@+id/rb_ayuntamientos" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="🏛️ Últimas publicaciones de los ayuntamientos que sigo, agrupadas por ayuntamiento" />
+        </RadioGroup>
+        <LinearLayout android:id="@+id/grupo_semana" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="18dp" android:text="¿Qué quieres ver? (puedes marcar varios)" android:textStyle="bold" android:textColor="#222B3A" />
+        <CheckBox android:id="@+id/cb_eventos" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="📅 Agenda de eventos" />
+        <CheckBox android:id="@+id/cb_avisos" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="📢 Avisos para el móvil" />
+        <CheckBox android:id="@+id/cb_noticias" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="📰 Noticias" />
+        <CheckBox android:id="@+id/cb_incidencias" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="🧾 Mis incidencias (requiere iniciar sesión)" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/grupo_ayto" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:visibility="gone">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                android:text="Los ayuntamientos se eligen en la app, en la pestaña «Ayuntamientos»." android:textColor="#667085" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:text="Publicaciones por ayuntamiento" android:textStyle="bold" android:textColor="#222B3A" />
+            <Spinner android:id="@+id/sp_por_ayto" android:layout_width="match_parent" android:layout_height="48dp" />
+        </LinearLayout>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:text="Aspecto" android:textStyle="bold" android:textColor="#222B3A" />
+        <Spinner android:id="@+id/sp_tema" android:layout_width="match_parent" android:layout_height="48dp" />
+        <CheckBox android:id="@+id/cb_resumen" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="10dp" android:text="Mostrar el resumen de cada elemento" />
+        <Button android:id="@+id/btn_guardar" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="22dp" android:text="Guardar widget" android:backgroundTint="#00205B" android:textColor="#FFFFFF" />
+    </LinearLayout>
+</ScrollView>

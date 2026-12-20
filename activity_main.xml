@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+        android:background="@color/marino" android:gravity="center_vertical" android:orientation="horizontal"
+        android:paddingStart="16dp" android:paddingEnd="4dp">
+<ImageView android:id="@+id/logo" android:layout_width="36dp" android:layout_height="36dp"
+            android:layout_marginEnd="10dp" android:padding="3dp" android:src="@drawable/escudo"
+            android:background="@drawable/fondo_logo" android:contentDescription="Escudo del ayuntamiento" />
+        <TextView android:id="@+id/titulo" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:text="Ayuntamiento" android:textColor="@color/blanco"
+            android:textSize="19sp" android:textStyle="bold" />
+        <ImageButton android:id="@+id/btn_actualizar" android:layout_width="48dp" android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_actualizar"
+            android:contentDescription="Actualizar" />
+    </LinearLayout>
+
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+
+        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout android:id="@+id/refresco"
+            android:layout_width="match_parent" android:layout_height="match_parent">
+            <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
+                <ListView android:id="@+id/lista" android:layout_width="match_parent" android:layout_height="match_parent"
+                    android:divider="@null" android:dividerHeight="0dp" android:clipToPadding="false"
+                    android:padding="8dp" />
+                <TextView android:id="@+id/vacio" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_gravity="center" android:gravity="center" android:padding="32dp"
+                    android:textColor="@color/gris" android:textSize="15sp" android:visibility="gone" />
+            </FrameLayout>
+        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+        <ScrollView android:id="@+id/panel_incidencias" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="18dp">
+
+                <LinearLayout android:id="@+id/caja_login" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:text="Entra para enviar una incidencia" android:textSize="18sp" android:textStyle="bold" android:textColor="@color/marino" />
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                        android:text="Usa la misma cuenta que en la web del ayuntamiento." android:textColor="@color/gris" />
+                    <EditText android:id="@+id/et_usuario" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp" android:hint="Usuario o email" android:inputType="textEmailAddress" />
+                    <EditText android:id="@+id/et_pass" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:hint="Contraseña" android:inputType="textPassword" />
+                    <Button android:id="@+id/btn_entrar" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp" android:text="Entrar" />
+                    <Button android:id="@+id/btn_registro" style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Crear una cuenta (se abre la web)" />
+                </LinearLayout>
+
+                <LinearLayout android:id="@+id/caja_form" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:visibility="gone">
+                    <TextView android:id="@+id/tv_hola" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:textSize="18sp" android:textStyle="bold" android:textColor="@color/marino" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                        android:text="Tipo" android:textStyle="bold" />
+                    <Spinner android:id="@+id/sp_tipo" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Departamento" android:textStyle="bold" />
+                    <Spinner android:id="@+id/sp_depto" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Urgencia" android:textStyle="bold" />
+                    <Spinner android:id="@+id/sp_urg" android:layout_width="match_parent" android:layout_height="48dp" />
+                    <EditText android:id="@+id/et_asunto" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:hint="Asunto" android:inputType="textCapSentences" android:maxLength="190" />
+                    <EditText android:id="@+id/et_desc" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:hint="Describe lo que ocurre y dónde (mín. 10 caracteres)" android:minLines="4" android:gravity="top"
+                        android:inputType="textMultiLine|textCapSentences" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                        android:text="Fotos y archivos (opcional)" android:textStyle="bold" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                        <Button android:id="@+id/btn_foto" style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="📷 Hacer foto" />
+                        <Button android:id="@+id/btn_adjuntar" style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="📎 Adjuntar" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/tv_adjuntos" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:textColor="@color/gris" android:visibility="gone" />
+                    <Button android:id="@+id/btn_quitar_adj" style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Quitar adjuntos" android:visibility="gone" />
+                    <Button android:id="@+id/btn_enviar" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp" android:text="Enviar al ayuntamiento" />
+                    <Button android:id="@+id/btn_mis" style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Ver mis incidencias" />
+                    <Button android:id="@+id/btn_salir" style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Cerrar sesión" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+        <LinearLayout android:id="@+id/panel_aytos" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:orientation="vertical" android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:padding="8dp">
+                <Button android:id="@+id/btn_ay_siguiendo" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:text="Siguiendo" />
+                <Button android:id="@+id/btn_ay_todos" style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginStart="8dp" android:text="Todos" />
+            </LinearLayout>
+            <EditText android:id="@+id/et_buscar_ay" android:layout_width="match_parent" android:layout_height="48dp"
+                android:layout_marginStart="12dp" android:layout_marginEnd="12dp" android:hint="Buscar por nombre o código postal"
+                android:inputType="text" android:maxLines="1" android:visibility="gone" />
+            <TextView android:id="@+id/tv_estado_ay" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="4dp" android:paddingBottom="2dp"
+                android:textColor="@color/gris" android:textSize="12sp" />
+            <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+                <ListView android:id="@+id/lista_ay" android:layout_width="match_parent" android:layout_height="match_parent"
+                    android:divider="@null" android:dividerHeight="0dp" android:padding="8dp" android:clipToPadding="false" />
+                <TextView android:id="@+id/vacio_ay" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_gravity="center" android:gravity="center" android:padding="32dp"
+                    android:textColor="@color/gris" android:textSize="15sp" android:visibility="gone" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <ScrollView android:id="@+id/panel_ajustes" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="18dp">
+                <TextView android:id="@+id/tv_version" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:textSize="16sp" android:textStyle="bold" android:textColor="@color/marino" />
+                <TextView android:id="@+id/tv_estado_version" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" android:textColor="@color/gris" />
+                <Button android:id="@+id/btn_version" style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Buscar nueva versión" />
+
+                <CheckBox android:id="@+id/cb_notif" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp" android:text="Avisarme de los avisos nuevos (notificación)" />
+
+                <Button android:id="@+id/btn_ir_incidencias" style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                    android:text="🧾 Enviar una incidencia o sugerencia" />
+
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp"
+                    android:text="Ayuntamientos que sigo" android:textStyle="bold" android:textColor="@color/marino" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="Elige cuáles en la pestaña «Ayuntamientos». Se actualizan automáticamente con la frecuencia que indiques (mínimo 15 minutos)."
+                    android:textColor="@color/gris" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:gravity="center_vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Actualizar cada" />
+                    <EditText android:id="@+id/et_minutos" android:layout_width="80dp" android:layout_height="48dp"
+                        android:inputType="number" android:maxLength="4" android:gravity="center" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="minutos" />
+                    <Button android:id="@+id/btn_minutos" style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Guardar" />
+                </LinearLayout>
+                <CheckBox android:id="@+id/cb_notif_pub" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="Avisarme cuando haya publicaciones nuevas" />
+                <TextView android:id="@+id/tv_ref" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:textColor="@color/gris" />
+
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp"
+                    android:text="Widget" android:textStyle="bold" android:textColor="@color/marino" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="Mantén pulsado un hueco de tu pantalla de inicio, elige «Widgets» y añade «Ayuntamiento». Al añadirlo eliges si muestra la agenda de tu ayuntamiento o las publicaciones de los que sigues. Se actualiza cada 30 minutos o con el icono ⟳ de su cabecera."
+                    android:textColor="@color/gris" />
+
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp"
+                    android:text="Servidor" android:textStyle="bold" android:textColor="@color/marino" />
+                <EditText android:id="@+id/et_servidor" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:inputType="textUri" android:hint="https://…" />
+                <Button android:id="@+id/btn_servidor" style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Guardar servidor" />
+                <Button android:id="@+id/btn_web" style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Abrir la web del ayuntamiento" />
+            </LinearLayout>
+        </ScrollView>
+    </FrameLayout>
+
+    <com.google.android.material.bottomnavigation.BottomNavigationView android:id="@+id/navegacion"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:background="@color/blanco" app:menu="@menu/navegacion"
+        xmlns:app="http://schemas.android.com/apk/res-auto" />
+</LinearLayout>
