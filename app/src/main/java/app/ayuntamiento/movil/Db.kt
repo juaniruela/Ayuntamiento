@@ -125,7 +125,7 @@ class Db private constructor(c: Context) : SQLiteOpenHelper(c.applicationContext
             }
             // Solo se conservan las más recientes de cada ayuntamiento
             d.execSQL(
-                "DELETE FROM publicacion WHERE ayto_id = ? AND (ayto_id, pid) NOT IN (SELECT ayto_id, pid FROM publicacion WHERE ayto_id = ? ORDER BY fecha DESC, pid DESC LIMIT ?)",
+                "DELETE FROM publicacion WHERE ayto_id = ? AND pid NOT IN (SELECT pid FROM publicacion WHERE ayto_id = ? ORDER BY fecha DESC, pid DESC LIMIT ?)",
                 arrayOf<Any>(aytoId, aytoId, conservar)
             )
             d.setTransactionSuccessful()

@@ -46,10 +46,16 @@ object Sync {
      * Lee las últimas publicaciones de los ayuntamientos que sigue el usuario.
      * Devuelve las publicaciones que no se tenían antes (para avisar al usuario).
      */
+    @Volatile var informe: String = ""
+
     fun seguidos(c: Context): List<Publicacion> {
         val db = Db.de(c)
-        val ids = db.seguidos().filter { it.publicable }.map { it.id }
-        if (ids.isEmpty()) return emptyList()
+        val sig = db.seguidos()
+        val ids = sig.filter { it.publicable }.map { it.id }
+        informe = ""
+        if (ids.isEmpty()) { informe = if (sig.isEmpty()) "" else "Ninguno de los seguidos tiene web en el catálogo."; return emptyList() }
+        var recibidas = 0
+        val errores = ArrayList<String>()
         val antes = db.idsPublicaciones()
         val nuevas = ArrayList<Publicacion>()
         var vuelta = 0
@@ -62,6 +68,8 @@ object Sync {
                 val a = arr.getJSONObject(i)
                 val aid = a.optInt("id")
                 val ps = a.optJSONArray("publicaciones") ?: continue
+                recibidas += ps.length()
+                if (ps.length() == 0) errores.add(texto(a, "nombre") + ": " + (texto(a, "error").ifBlank { "el servidor aún no ha guardado publicaciones" }))
                 val lista = ArrayList<Publicacion>()
                 for (k in 0 until ps.length()) {
                     val p = ps.getJSONObject(k)
@@ -74,6 +82,7 @@ object Sync {
             }
             vuelta++
         } while (pendientes > 0 && vuelta < 3)
+        informe = "Recibidas " + recibidas + " publicación(es)" + (if (errores.isEmpty()) "" else " · " + errores.joinToString("; "))
         Prefs.ultimaSincSeguidos(c, System.currentTimeMillis())
         return nuevas
     }

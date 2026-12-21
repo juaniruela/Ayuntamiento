@@ -427,7 +427,7 @@ class MainActivity : AppCompatActivity() {
                 for (p in pubs) filas.add(FilaAyto(FilaAyto.PUBLICACION, ayto = a, pub = p))
             }
             val ts = Prefs.ultimaSincSeguidos(this)
-            estado.text = if (seg.isEmpty()) "" else seg.size.toString() + " ayuntamiento(s) seguido(s)" + (if (ts > 0) " · actualizado " + Fechas.cortaMs(ts) else "")
+            estado.text = if (seg.isEmpty()) "" else seg.size.toString() + " ayuntamiento(s) seguido(s)" + (if (ts > 0) " · actualizado " + Fechas.cortaMs(ts) else "") + (if (Sync.informe.isNotBlank()) "\n" + Sync.informe else "")
             vac.text = "No sigues ningún ayuntamiento todavía.\nEntra en «Todos» y marca los que quieras tener al día."
             vac.visibility = if (seg.isEmpty()) View.VISIBLE else View.GONE
         } else {
@@ -451,7 +451,7 @@ class MainActivity : AppCompatActivity() {
             val err = error
             runOnUiThread {
                 if (panel == "ayuntamientos") pintarAyuntamientos()
-                if (err != null && (avisarError || Db.de(this).numAyuntamientos() == 0)) aviso("Sin conexión con el servidor: $err")
+                if (err != null) aviso("Error al actualizar: $err")
                 WidgetProvider.repintarTodos(this)
             }
         }.start()
