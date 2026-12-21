@@ -11,6 +11,10 @@
         <TextView android:id="@+id/titulo" android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:text="Ayuntamiento" android:textColor="@color/blanco"
             android:textSize="19sp" android:textStyle="bold" />
+        <TextView android:id="@+id/btn_ayto_hdr" android:layout_width="wrap_content" android:layout_height="48dp"
+            android:minWidth="48dp" android:gravity="center" android:paddingStart="8dp" android:paddingEnd="8dp"
+            android:text="🏛️" android:textSize="22sp" android:clickable="true" android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="Elegir ayuntamientos" />
         <ImageButton android:id="@+id/btn_actualizar" android:layout_width="48dp" android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_actualizar"
             android:contentDescription="Actualizar" />
@@ -135,8 +139,11 @@
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp"
                     android:text="Ayuntamientos que sigo" android:textStyle="bold" android:textColor="@color/marino" />
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:text="Elige cuáles en la pestaña «Ayuntamientos». Se actualizan automáticamente con la frecuencia que indiques (mínimo 15 minutos)."
+                    android:text="Elige cuáles quieres ver (también con el icono 🏛️ de arriba). Se actualizan automáticamente con la frecuencia que indiques (mínimo 15 minutos)."
                     android:textColor="@color/gris" />
+                <Button android:id="@+id/btn_ir_ayto" style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                    android:text="🏛️ Elegir ayuntamientos a seguir" />
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="horizontal" android:gravity="center_vertical">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Actualizar cada" />

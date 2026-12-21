@@ -80,6 +80,7 @@ class MainActivity : AppCompatActivity() {
         }
         refresco.setOnRefreshListener { cargar() }
         findViewById<ImageButton>(R.id.btn_actualizar).setOnClickListener { actualizarTodo() }
+        findViewById<View>(R.id.btn_ayto_hdr).setOnClickListener { irAElegirAyuntamientos() }
 
         nav.setOnItemSelectedListener { m ->
             when (m.itemId) {
@@ -337,6 +338,7 @@ class MainActivity : AppCompatActivity() {
             if (v && Build.VERSION.SDK_INT >= 33 && !Notificador.puedeNotificar(this)) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 10)
         }
         findViewById<Button>(R.id.btn_ir_incidencias).setOnClickListener { mostrarIncidencias() }
+        findViewById<Button>(R.id.btn_ir_ayto).setOnClickListener { irAElegirAyuntamientos() }
         val cb = findViewById<CheckBox>(R.id.cb_notif)
         cb.isChecked = Prefs.notificaciones(this)
         cb.setOnCheckedChangeListener { _, v ->
@@ -387,6 +389,12 @@ class MainActivity : AppCompatActivity() {
                 else -> {}
             }
         }
+    }
+
+    /** Abre la pestaña de ayuntamientos directamente en «Todos» para marcar los que se quieren seguir. */
+    private fun irAElegirAyuntamientos() {
+        modoAy = "todos"
+        if (nav.selectedItemId == R.id.nav_ayuntamientos) mostrarAyuntamientos() else nav.selectedItemId = R.id.nav_ayuntamientos
     }
 
     private fun mostrarAyuntamientos() {
