@@ -12,7 +12,7 @@ class WidgetServicio : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
         Fabrica(applicationContext, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID))
 
-    private class Fila(val dia: String?, val hoy: Boolean, val item: ItemSemana?)
+    private class Fila(val dia: String?, val hoy: Boolean, val item: ItemSemana?, val fechaTxt: String = "")
 
     private class Fabrica(val c: Context, val id: Int) : RemoteViewsFactory {
         private var filas: List<Fila> = emptyList()
@@ -21,9 +21,22 @@ class WidgetServicio : RemoteViewsService() {
         override fun onDestroy() {}
 
         override fun onDataSetChanged() {
+            if (Prefs.widgetModo(c, id) == "ayuntamientos") {
+                val db = Db.de(c)
+                val n = Prefs.widgetPorAyto(c, id)
+                val r = ArrayList<Fila>()
+                for (a in db.seguidos()) {
+                    r.add(Fila(a.nombre, false, null))
+                    val pubs = db.publicaciones(a.id, n)
+                    if (pubs.isEmpty()) r.add(Fila(null, false, null))
+                    for (p in pubs) r.add(Fila(null, false, ItemSemana("publicacion", p.pid, p.titulo, p.resumen, "", p.url), Fechas.dia(p.fecha)))
+                }
+                filas = r
+                return
+            }
             val desde = Semanas.desde(Prefs.widgetSemana(c, id))
             val tipos = Semanas.tiposPedidos(c, Prefs.widgetTipos(c, id)).ifEmpty { listOf("eventos") }
-            val s = if (Prefs.widgetClave(c, id) == Semanas.clave(desde, tipos)) Semanas.analizar(Prefs.widgetDatos(c, id)) else null
+            val s = Semanas.obtener(c, id, desde, tipos)
             val r = ArrayList<Fila>()
             if (s != null) for (d in s.dias) {
                 r.add(Fila(d.etiqueta, d.hoy, null))
@@ -61,7 +74,8 @@ class WidgetServicio : RemoteViewsService() {
                 return v
             }
             val icono = when (it.tipo) { "evento" -> "📅"; "aviso" -> "📢"; "noticia" -> "📰"; "incidencia" -> "🧾"; else -> "•" }
-            v.setTextViewText(R.id.titulo_item, icono + " " + (if (it.hora.isNotBlank()) it.hora + "  " else "") + it.titulo)
+            val antes = if (f.fechaTxt.isNotBlank()) f.fechaTxt + " · " else if (it.hora.isNotBlank()) it.hora + "  " else ""
+            v.setTextViewText(R.id.titulo_item, icono + " " + antes + it.titulo)
             v.setTextColor(R.id.titulo_item, txt)
             val verResumen = Prefs.widgetResumen(c, id) && it.detalle.isNotBlank()
             v.setTextViewText(R.id.detalle_item, it.detalle)

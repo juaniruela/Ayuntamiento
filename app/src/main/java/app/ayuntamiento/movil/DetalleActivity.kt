@@ -28,13 +28,15 @@ class DetalleActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.titulo).text = intent.getStringExtra("titulo") ?: "Ayuntamiento"
         val web = findViewById<WebView>(R.id.web)
         val progreso = findViewById<ProgressBar>(R.id.progreso)
+        val hostInicial = (Uri.parse(url).host ?: "").removePrefix("www.")
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
                 // Las páginas del propio ayuntamiento se ven dentro; el resto, en el navegador
                 val destino = r.url
-                return if (destino.host == Uri.parse(Prefs.servidor(this@DetalleActivity)).host) false
+                val h = (destino.host ?: "").removePrefix("www.")
+                return if (destino.host == Uri.parse(Prefs.servidor(this@DetalleActivity)).host || (hostInicial.isNotEmpty() && h == hostInicial)) false
                 else { startActivity(Intent(Intent.ACTION_VIEW, destino)); true }
             }
         }

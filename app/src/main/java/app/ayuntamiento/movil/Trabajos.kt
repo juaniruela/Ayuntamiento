@@ -36,10 +36,40 @@ class WidgetsWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
         val ids = mgr.getAppWidgetIds(ComponentName(ctx, WidgetProvider::class.java))
         var sinRed = false
         for (id in ids) {
+            if (Prefs.widgetModo(ctx, id) == "ayuntamientos") continue   // se alimenta de la base de datos local
             try { Semanas.cargarWidget(ctx, id) } catch (e: Exception) { sinRed = true }
         }
         for (id in ids) WidgetProvider.pintar(ctx, mgr, id, sinRed)
         return Result.success()
+    }
+}
+
+/** Lee las webs de los ayuntamientos que sigue el usuario, con la frecuencia que haya elegido en Ajustes. */
+class SeguidosWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
+    override suspend fun doWork(): Result {
+        val ctx = applicationContext
+        return try {
+            val nuevas = Sync.seguidos(ctx)
+            if (Prefs.avisarPublicaciones(ctx) && nuevas.isNotEmpty() && Prefs.ultimaSincSeguidos(ctx) > 0L) Notificador.avisarPublicaciones(ctx, nuevas)
+            WidgetProvider.repintarTodos(ctx)
+            Result.success()
+        } catch (e: Exception) {
+            Result.retry()
+        }
+    }
+}
+
+/** Mantiene al día los datos del ayuntamiento de referencia (un mes antes y un mes después de la semana actual). */
+class ReferenciaWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
+    override suspend fun doWork(): Result {
+        val ctx = applicationContext
+        return try {
+            Sync.referencia(ctx)
+            WidgetProvider.repintarTodos(ctx)
+            Result.success()
+        } catch (e: Exception) {
+            Result.retry()
+        }
     }
 }
 
@@ -63,6 +93,22 @@ object Programador {
             PeriodicWorkRequestBuilder<AvisosWorker>(15, TimeUnit.MINUTES).setConstraints(red).build())
         wm.enqueueUniquePeriodicWork("widgets", ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<WidgetsWorker>(30, TimeUnit.MINUTES).setConstraints(red).build())
+        wm.enqueueUniquePeriodicWork("referencia", ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<ReferenciaWorker>(3, TimeUnit.HOURS).setConstraints(red).build())
+        programarSeguidos(c, false)
+    }
+
+    /** (Re)programa la lectura de los ayuntamientos seguidos según los minutos elegidos en Ajustes. */
+    fun programarSeguidos(c: Context, reemplazar: Boolean) {
+        val red = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        WorkManager.getInstance(c).enqueueUniquePeriodicWork("seguidos",
+            if (reemplazar) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<SeguidosWorker>(Prefs.minutos(c).toLong(), TimeUnit.MINUTES).setConstraints(red).build())
+    }
+
+    fun seguidosYa(c: Context) {
+        WorkManager.getInstance(c).enqueueUniqueWork("seguidos_ya", ExistingWorkPolicy.REPLACE,
+            OneTimeWorkRequestBuilder<SeguidosWorker>().build())
     }
 
     fun refrescarWidgetsYa(c: Context) {

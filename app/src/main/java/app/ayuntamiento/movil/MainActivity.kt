@@ -11,12 +11,16 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageButton
+import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import android.text.Editable
+import android.text.TextWatcher
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import java.io.File
@@ -33,6 +37,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var titulo: TextView
     private lateinit var nav: BottomNavigationView
     private lateinit var adaptador: Adaptador
+    private lateinit var panelAy: LinearLayout
+    private lateinit var adaptadorAy: AdaptadorAyto
+    private var modoAy = "siguiendo"
 
     private var fuente: Fuente = Fuente.NOTICIAS
     private var panel = "lista"
@@ -61,6 +68,7 @@ class MainActivity : AppCompatActivity() {
         vacio = findViewById(R.id.vacio)
         panelInc = findViewById(R.id.panel_incidencias)
         panelAj = findViewById(R.id.panel_ajustes)
+        panelAy = findViewById(R.id.panel_aytos)
         titulo = findViewById(R.id.titulo)
         nav = findViewById(R.id.navegacion)
 
@@ -72,23 +80,27 @@ class MainActivity : AppCompatActivity() {
         }
         refresco.setOnRefreshListener { cargar() }
         findViewById<ImageButton>(R.id.btn_actualizar).setOnClickListener { actualizarTodo() }
+        findViewById<View>(R.id.btn_ayto_hdr).setOnClickListener { irAElegirAyuntamientos() }
 
         nav.setOnItemSelectedListener { m ->
             when (m.itemId) {
                 R.id.nav_noticias -> mostrarLista(Fuente.NOTICIAS)
                 R.id.nav_avisos -> mostrarLista(Fuente.AVISOS)
                 R.id.nav_agenda -> mostrarLista(Fuente.AGENDA)
-                R.id.nav_incidencias -> mostrarIncidencias()
+                R.id.nav_ayuntamientos -> mostrarAyuntamientos()
                 R.id.nav_ajustes -> mostrarAjustes()
             }
             true
         }
+        nav.setOnItemReselectedListener { m -> if (m.itemId == R.id.nav_ajustes) mostrarAjustes() }
 
         iniciarIncidencias()
         iniciarAjustes()
+        iniciarAyuntamientos()
 
         Notificador.crearCanal(this)
         Programador.iniciar(this)
+        if (Db.de(this).numAyuntamientos() == 0) Thread { try { Sync.catalogo(this) } catch (e: Exception) { } }.start()
         if (Build.VERSION.SDK_INT >= 33 && !Notificador.puedeNotificar(this)) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 10)
         }
@@ -96,10 +108,13 @@ class MainActivity : AppCompatActivity() {
         // Si se abrió desde un widget, se va directamente a su sección
         val inicial = Fuente.desde(intent.getStringExtra("fuente"))
         val destino = if (intent.hasExtra("fuente")) inicial else Fuente.NOTICIAS
-        when (destino) {
+        if (intent.getStringExtra("seccion") == "siguiendo") {
+            modoAy = "siguiendo"
+            nav.selectedItemId = R.id.nav_ayuntamientos
+        } else when (destino) {
             Fuente.AVISOS -> nav.selectedItemId = R.id.nav_avisos
             Fuente.AGENDA -> nav.selectedItemId = R.id.nav_agenda
-            Fuente.INCIDENCIAS -> nav.selectedItemId = R.id.nav_incidencias
+            Fuente.INCIDENCIAS -> { nav.selectedItemId = R.id.nav_ajustes; mostrarIncidencias() }
             else -> { nav.selectedItemId = R.id.nav_noticias; mostrarLista(Fuente.NOTICIAS) }
         }
 
@@ -108,18 +123,33 @@ class MainActivity : AppCompatActivity() {
 
     private fun actualizarTodo() {
         if (panel == "lista") cargar() else if (panel == "incidencias") cargarCatalogo()
+        else if (panel == "ayuntamientos") sincronizarAyuntamientos(true)
         Programador.refrescarWidgetsYa(this)
     }
 
     // ---------- Listas ----------
+    private fun mostrarPanel(nombre: String) {
+        panel = nombre
+        refresco.visibility = if (nombre == "lista") View.VISIBLE else View.GONE
+        panelInc.visibility = if (nombre == "incidencias") View.VISIBLE else View.GONE
+        panelAj.visibility = if (nombre == "ajustes") View.VISIBLE else View.GONE
+        panelAy.visibility = if (nombre == "ayuntamientos") View.VISIBLE else View.GONE
+    }
+
     private fun mostrarLista(f: Fuente) {
-        fuente = f; panel = "lista"
-        refresco.visibility = View.VISIBLE; panelInc.visibility = View.GONE; panelAj.visibility = View.GONE
+        fuente = f
+        mostrarPanel("lista")
         titulo.text = f.etiqueta
-        adaptador.items = Api.enCache(this, f)
-        vacio.visibility = if (adaptador.items.isEmpty()) View.VISIBLE else View.GONE
+        mostrarLocal(f)
         vacio.text = "Cargando…"
         cargar()
+    }
+
+    /** Muestra la lista guardada en la base de datos local del dispositivo (funciona sin conexión). */
+    private fun mostrarLocal(f: Fuente) {
+        adaptador.items = Sync.lista(this, f)
+        if (f == Fuente.AGENDA && adaptador.items.isNotEmpty()) lista.setSelection(Sync.primeroProximo(this))
+        vacio.visibility = if (adaptador.items.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun cargar() {
@@ -127,14 +157,22 @@ class MainActivity : AppCompatActivity() {
         refresco.isRefreshing = true
         Thread {
             var error: String? = null
-            val datos = try { Api.cargar(this, f) } catch (e: Exception) { error = e.message ?: "No se pudo conectar."; null }
+            try { Sync.referencia(this) } catch (e: Exception) { error = e.message ?: "No se pudo conectar." }
+            // Si el servidor aún no tiene la versión nueva de la API, se usa la descarga directa de la lista
+            var directa: List<Item>? = null
+            if (error != null && Sync.lista(this, f).isEmpty()) {
+                try { directa = Api.cargar(this, f); error = null } catch (e: Exception) { }
+            }
+            val dir = directa
+            val err = error
             runOnUiThread {
                 refresco.isRefreshing = false
                 if (f != fuente || panel != "lista") return@runOnUiThread
-                if (datos != null) adaptador.items = datos
-                vacio.text = if (error != null) "Sin conexión con el servidor.\n$error" else "No hay elementos que mostrar."
+                if (dir != null) adaptador.items = dir else mostrarLocal(f)
+                vacio.text = if (err != null) "Sin conexión con el servidor.\n$err" else "No hay elementos que mostrar."
                 vacio.visibility = if (adaptador.items.isEmpty()) View.VISIBLE else View.GONE
-                if (error != null && adaptador.items.isNotEmpty()) Toast.makeText(this, "Sin conexión: se muestran los últimos datos guardados", Toast.LENGTH_SHORT).show()
+                if (err != null && adaptador.items.isNotEmpty()) Toast.makeText(this, "Sin conexión: se muestran los datos guardados en el dispositivo", Toast.LENGTH_SHORT).show()
+                WidgetProvider.repintarTodos(this)
             }
         }.start()
     }
@@ -199,8 +237,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun mostrarIncidencias() {
-        panel = "incidencias"; titulo.text = "Enviar incidencia"
-        refresco.visibility = View.GONE; panelInc.visibility = View.VISIBLE; panelAj.visibility = View.GONE
+        titulo.text = "Enviar incidencia"
+        mostrarPanel("incidencias")
         refrescarSesion(); cargarCatalogo()
     }
 
@@ -284,6 +322,23 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btn_web).setOnClickListener {
             startActivity(Intent(this, DetalleActivity::class.java).putExtra("url", Prefs.servidor(this)).putExtra("titulo", "Web del ayuntamiento"))
         }
+        findViewById<EditText>(R.id.et_minutos).setText(Prefs.minutos(this).toString())
+        findViewById<Button>(R.id.btn_minutos).setOnClickListener {
+            val m = findViewById<EditText>(R.id.et_minutos).text.toString().trim().toIntOrNull()
+            if (m == null || m < 15) { aviso("Indica un número de minutos (mínimo 15)."); return@setOnClickListener }
+            Prefs.minutos(this, m)
+            findViewById<EditText>(R.id.et_minutos).setText(Prefs.minutos(this).toString())
+            Programador.programarSeguidos(this, true)
+            aviso("Los ayuntamientos seguidos se actualizarán cada ${Prefs.minutos(this)} minutos.")
+        }
+        val cbp = findViewById<CheckBox>(R.id.cb_notif_pub)
+        cbp.isChecked = Prefs.avisarPublicaciones(this)
+        cbp.setOnCheckedChangeListener { _, v ->
+            Prefs.avisarPublicaciones(this, v)
+            if (v && Build.VERSION.SDK_INT >= 33 && !Notificador.puedeNotificar(this)) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 10)
+        }
+        findViewById<Button>(R.id.btn_ir_incidencias).setOnClickListener { mostrarIncidencias() }
+        findViewById<Button>(R.id.btn_ir_ayto).setOnClickListener { irAElegirAyuntamientos() }
         val cb = findViewById<CheckBox>(R.id.cb_notif)
         cb.isChecked = Prefs.notificaciones(this)
         cb.setOnCheckedChangeListener { _, v ->
@@ -298,8 +353,154 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun mostrarAjustes() {
-        panel = "ajustes"; titulo.text = "Ajustes"
-        refresco.visibility = View.GONE; panelInc.visibility = View.GONE; panelAj.visibility = View.VISIBLE
+        titulo.text = "Ajustes"
+        mostrarPanel("ajustes")
+        mostrarReferencia()
+    }
+
+    private fun mostrarReferencia() {
+        val tv = findViewById<TextView>(R.id.tv_ref)
+        val ts = Prefs.ultimaSincReferencia(this)
+        val nombre = Prefs.nombreReferencia(this).ifBlank { "tu ayuntamiento" }
+        tv.text = "Ayuntamiento de referencia: $nombre.\nSe guardan en este dispositivo sus datos desde un mes antes hasta un mes después de la semana actual" +
+            (if (ts > 0) ".\nÚltima sincronización: " + Fechas.cortaMs(ts) else ".")
+    }
+
+    // ---------- Ayuntamientos ----------
+    private fun iniciarAyuntamientos() {
+        adaptadorAy = AdaptadorAyto(this)
+        val l = findViewById<ListView>(R.id.lista_ay)
+        l.adapter = adaptadorAy
+        findViewById<Button>(R.id.btn_ay_siguiendo).setOnClickListener { modoAy = "siguiendo"; pintarAyuntamientos() }
+        findViewById<Button>(R.id.btn_ay_todos).setOnClickListener { modoAy = "todos"; pintarAyuntamientos() }
+        findViewById<EditText>(R.id.et_buscar_ay).addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) { if (modoAy == "todos") pintarAyuntamientos() }
+        })
+        l.setOnItemClickListener { _, _, pos, _ ->
+            val f = adaptadorAy.filas[pos]
+            when (f.tipo) {
+                FilaAyto.PUBLICACION -> {
+                    val pb = f.pub!!
+                    if (pb.url.isNotBlank()) startActivity(Intent(this, DetalleActivity::class.java).putExtra("url", pb.url).putExtra("titulo", pb.titulo))
+                }
+                FilaAyto.CABECERA, FilaAyto.CATALOGO -> f.ayto?.let { detalleAyuntamiento(it.id) }
+                else -> {}
+            }
+        }
+    }
+
+    /** Abre la pestaña de ayuntamientos directamente en «Todos» para marcar los que se quieren seguir. */
+    private fun irAElegirAyuntamientos() {
+        modoAy = "todos"
+        if (nav.selectedItemId == R.id.nav_ayuntamientos) mostrarAyuntamientos() else nav.selectedItemId = R.id.nav_ayuntamientos
+    }
+
+    private fun mostrarAyuntamientos() {
+        titulo.text = "Ayuntamientos"
+        mostrarPanel("ayuntamientos")
+        if (Db.de(this).seguidos().isEmpty() && modoAy == "siguiendo") modoAy = "todos"
+        pintarAyuntamientos()
+        if (Db.de(this).numAyuntamientos() == 0 || System.currentTimeMillis() - Prefs.ultimaSincSeguidos(this) > 10 * 60 * 1000L) sincronizarAyuntamientos(false)
+    }
+
+    /** Dibuja la lista según el modo: «Siguiendo» (publicaciones agrupadas por ayuntamiento) o «Todos» (catálogo con buscador). */
+    private fun pintarAyuntamientos() {
+        val db = Db.de(this)
+        val bs = findViewById<Button>(R.id.btn_ay_siguiendo)
+        val bt = findViewById<Button>(R.id.btn_ay_todos)
+        val buscar = findViewById<EditText>(R.id.et_buscar_ay)
+        val estado = findViewById<TextView>(R.id.tv_estado_ay)
+        val vac = findViewById<TextView>(R.id.vacio_ay)
+        val filas = ArrayList<FilaAyto>()
+        if (modoAy == "siguiendo") {
+            bs.isEnabled = false; bt.isEnabled = true
+            buscar.visibility = View.GONE
+            val seg = db.seguidos()
+            for (a in seg) {
+                filas.add(FilaAyto(FilaAyto.CABECERA, ayto = a))
+                val pubs = db.publicaciones(a.id, 5)
+                if (pubs.isEmpty()) {
+                    filas.add(FilaAyto(FilaAyto.MENSAJE, texto = if (a.publicable) "Todavía no hay publicaciones guardadas. Pulsa ⟳ para actualizar." else "Este ayuntamiento aún no tiene web configurada en el catálogo."))
+                }
+                for (p in pubs) filas.add(FilaAyto(FilaAyto.PUBLICACION, ayto = a, pub = p))
+            }
+            val ts = Prefs.ultimaSincSeguidos(this)
+            estado.text = if (seg.isEmpty()) "" else seg.size.toString() + " ayuntamiento(s) seguido(s)" + (if (ts > 0) " · actualizado " + Fechas.cortaMs(ts) else "")
+            vac.text = "No sigues ningún ayuntamiento todavía.\nEntra en «Todos» y marca los que quieras tener al día."
+            vac.visibility = if (seg.isEmpty()) View.VISIBLE else View.GONE
+        } else {
+            bs.isEnabled = true; bt.isEnabled = false
+            buscar.visibility = View.VISIBLE
+            val todos = db.ayuntamientos(buscar.text.toString())
+            for (a in todos) filas.add(FilaAyto(FilaAyto.CATALOGO, ayto = a))
+            estado.text = "Pulsa un ayuntamiento para ver sus datos y marcarlo para seguirlo (" + db.seguidos().size + " seguido(s))"
+            vac.text = if (db.numAyuntamientos() == 0) "Descargando el catálogo de ayuntamientos…" else "No hay ayuntamientos con ese texto."
+            vac.visibility = if (todos.isEmpty()) View.VISIBLE else View.GONE
+        }
+        adaptadorAy.filas = filas
+    }
+
+    /** Descarga el catálogo y las publicaciones de los ayuntamientos seguidos (en segundo plano). */
+    private fun sincronizarAyuntamientos(avisarError: Boolean) {
+        Thread {
+            var error: String? = null
+            try { Sync.catalogo(this) } catch (e: Exception) { error = e.message ?: "No se pudo conectar." }
+            if (error == null) try { Sync.seguidos(this) } catch (e: Exception) { error = e.message ?: "No se pudo conectar." }
+            val err = error
+            runOnUiThread {
+                if (panel == "ayuntamientos") pintarAyuntamientos()
+                if (err != null && (avisarError || Db.de(this).numAyuntamientos() == 0)) aviso("Sin conexión con el servidor: $err")
+                WidgetProvider.repintarTodos(this)
+            }
+        }.start()
+    }
+
+    /** Ventana con los datos del ayuntamiento y acciones: llamar, escribir, ver en el mapa, abrir la web y seguir. */
+    private fun detalleAyuntamiento(id: Int) {
+        val db = Db.de(this)
+        val a = db.ayuntamiento(id) ?: return
+        val textos = ArrayList<String>()
+        val acciones = ArrayList<() -> Unit>()
+        if (a.telefono.isNotBlank()) {
+            textos.add("📞 Llamar al " + a.telefono)
+            acciones.add { startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + a.telefono.filter { it.isDigit() || it == '+' }))) }
+        }
+        if (a.email.isNotBlank()) {
+            textos.add("✉️ Escribir a " + a.email)
+            acciones.add { startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + a.email))) }
+        }
+        if (a.direccion.isNotBlank() || a.poblacion.isNotBlank()) {
+            textos.add("📍 Cómo llegar")
+            acciones.add {
+                val q = listOf(a.direccion, a.cp, a.poblacion.ifBlank { a.nombre }, a.provincia).filter { it.isNotBlank() }.joinToString(", ")
+                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(q)))) } catch (e: Exception) { aviso("No hay ninguna app de mapas.") }
+            }
+        }
+        if (a.web.isNotBlank()) {
+            textos.add("🌐 Abrir la web")
+            acciones.add { startActivity(Intent(this, DetalleActivity::class.java).putExtra("url", a.web).putExtra("titulo", a.nombre)) }
+        }
+        textos.add(if (a.sigue) "✖ Dejar de seguir" else "✔ Seguir este ayuntamiento")
+        acciones.add {
+            db.seguir(a.id, !a.sigue)
+            if (!a.sigue) {
+                if (!a.publicable) aviso("Este ayuntamiento todavía no tiene web configurada: no habrá publicaciones hasta que se añada.")
+                Thread {
+                    try { Sync.seguidos(this) } catch (e: Exception) { }
+                    runOnUiThread { if (panel == "ayuntamientos") pintarAyuntamientos(); WidgetProvider.repintarTodos(this) }
+                }.start()
+            }
+            pintarAyuntamientos()
+            WidgetProvider.repintarTodos(this)
+        }
+        val cab = listOf(a.direccion, listOf(a.cp, a.poblacion).filter { it.isNotBlank() }.joinToString(" "), a.provincia).filter { it.isNotBlank() }.joinToString("\n")
+        AlertDialog.Builder(this)
+            .setTitle(a.nombre + "\n" + (if (cab.isBlank()) "Sin datos de contacto todavía." else cab))
+            .setItems(textos.toTypedArray()) { _, i -> acciones[i]() }
+            .setNegativeButton("Cerrar", null)
+            .show()
     }
 
     private fun aviso(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()

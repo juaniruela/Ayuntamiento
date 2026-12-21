@@ -175,6 +175,52 @@ object Semanas {
         Prefs.widgetDatos(c, id, json.toString(), clave(desde, tipos))
     }
 
+    /** Semana del widget: la descargada si coincide con lo pedido; si no, la construida con la base de datos local del ayuntamiento de referencia. */
+    fun obtener(c: Context, id: Int, desde: String, tipos: List<String>): Semana? {
+        if (Prefs.widgetClave(c, id) == clave(desde, tipos)) {
+            val s = analizar(Prefs.widgetDatos(c, id))
+            if (s != null) return s
+        }
+        return desdeLocal(c, desde, tipos)
+    }
+
+    /** Construye una semana a partir de los datos guardados en el dispositivo (sirve sin conexión). */
+    fun desdeLocal(c: Context, desde: String, tipos: List<String>): Semana? {
+        if (Prefs.ultimaSincReferencia(c) == 0L) return null
+        val cal = java.util.Calendar.getInstance()
+        try { cal.time = f.parse(desde)!! } catch (e: Exception) { return null }
+        cal.set(java.util.Calendar.HOUR_OF_DAY, 0); cal.set(java.util.Calendar.MINUTE, 0)
+        cal.set(java.util.Calendar.SECOND, 0); cal.set(java.util.Calendar.MILLISECOND, 0)
+        val t0 = cal.timeInMillis
+        val hoy = f.format(java.util.Date())
+        val permitidos = HashSet<String>()
+        if ("eventos" in tipos) permitidos.add("evento")
+        if ("avisos" in tipos) permitidos.add("aviso")
+        if ("noticias" in tipos) permitidos.add("noticia")
+        val dias = ArrayList<DiaSemana>()
+        val db = Db.de(c)
+        var hasta = ""
+        for (d in 0 until 7) {
+            val ini = cal.timeInMillis
+            val clave = f.format(cal.time)
+            cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
+            val fin = cal.timeInMillis - 1
+            val items = ArrayList<ItemSemana>()
+            for (l in db.localEntre(ini, fin)) {
+                if (l.tipo !in permitidos) continue
+                // Un evento de varios días aparece solo el primer día de la ventana en la que cae
+                if (l.inicio < ini && d != 0) continue
+                val hora = java.util.Calendar.getInstance().also { it.timeInMillis = l.inicio }
+                val sinHora = hora.get(java.util.Calendar.HOUR_OF_DAY) == 0 && hora.get(java.util.Calendar.MINUTE) == 0
+                items.add(ItemSemana(l.tipo, l.id, l.titulo, l.detalle, if (sinHora) "" else Fechas.hora(l.inicio), l.url.ifBlank { null }))
+            }
+            val etiqueta = Fechas.dia(ini)
+            dias.add(DiaSemana(etiqueta, clave == hoy, items))
+            hasta = clave
+        }
+        return Semana(desde, hasta, dias)
+    }
+
     fun analizar(texto: String?): Semana? {
         if (texto == null) return null
         return try {
@@ -211,4 +257,7 @@ object Fechas {
     private val hora = SimpleDateFormat("HH:mm", Locale("es", "ES"))
     fun corta(s: String): String = try { corta.format(iso.parse(s)!!) } catch (e: Exception) { s }
     fun hora(ms: Long): String = hora.format(Date(ms))
+    fun cortaMs(ms: Long): String = corta.format(Date(ms))
+    private val dia = SimpleDateFormat("EEE d MMM", Locale("es", "ES"))
+    fun dia(ms: Long): String = dia.format(Date(ms))
 }

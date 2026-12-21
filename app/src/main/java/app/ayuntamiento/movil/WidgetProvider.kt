@@ -28,6 +28,7 @@ class WidgetProvider : AppWidgetProvider() {
                 val ids = mgr.getAppWidgetIds(ComponentName(c, WidgetProvider::class.java))
                 for (id in ids) pintar(c, mgr, id, false, cargando = true)
                 Programador.refrescarWidgetsYa(c)
+                Programador.seguidosYa(c)
             }
             ACCION_SEMANA -> {
                 val id = i.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
@@ -48,6 +49,12 @@ class WidgetProvider : AppWidgetProvider() {
     companion object {
         const val ACCION_ACTUALIZAR = "app.ayuntamiento.movil.ACTUALIZAR_WIDGETS"
         const val ACCION_SEMANA = "app.ayuntamiento.movil.SEMANA_WIDGET"
+
+        /** Vuelve a dibujar todos los widgets con los datos de la base de datos local (tras una sincronización). */
+        fun repintarTodos(c: Context) {
+            val mgr = AppWidgetManager.getInstance(c)
+            for (id in mgr.getAppWidgetIds(ComponentName(c, WidgetProvider::class.java))) pintar(c, mgr, id, false)
+        }
 
         private fun inmutable() = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         private fun mutable() = PendingIntent.FLAG_UPDATE_CURRENT or
@@ -70,23 +77,35 @@ class WidgetProvider : AppWidgetProvider() {
             val semana = Prefs.widgetSemana(c, id)
             val desde = Semanas.desde(semana)
             val tipos = Semanas.tiposPedidos(c, Prefs.widgetTipos(c, id)).ifEmpty { listOf("eventos") }
-            val datos = if (Prefs.widgetClave(c, id) == Semanas.clave(desde, tipos)) Semanas.analizar(Prefs.widgetDatos(c, id)) else null
+            val modoAyto = Prefs.widgetModo(c, id) == "ayuntamientos"
+            val datos = if (modoAyto) null else Semanas.obtener(c, id, desde, tipos)
 
             val v = RemoteViews(c.packageName, R.layout.widget)
             v.setInt(R.id.raiz, "setBackgroundResource", fondo)
-            v.setTextViewText(R.id.titulo, Semanas.rango(datos, desde))
-            v.setTextViewText(R.id.subtitulo, when {
-                semana == 0 -> "Próximos 7 días"
-                semana > 0 -> "Dentro de $semana semana" + (if (semana > 1) "s" else "")
-                else -> "Hace ${-semana} semana" + (if (semana < -1) "s" else "")
-            })
+            if (modoAyto) {
+                val n = Db.de(c).seguidos().size
+                v.setTextViewText(R.id.titulo, "Mis ayuntamientos")
+                v.setTextViewText(R.id.subtitulo, if (n == 0) "Ninguno seleccionado" else if (n == 1) "1 ayuntamiento" else "$n ayuntamientos")
+                v.setViewVisibility(R.id.btn_anterior, View.GONE)
+                v.setViewVisibility(R.id.btn_siguiente, View.GONE)
+            } else {
+                v.setViewVisibility(R.id.btn_anterior, View.VISIBLE)
+                v.setViewVisibility(R.id.btn_siguiente, View.VISIBLE)
+                v.setTextViewText(R.id.titulo, Semanas.rango(datos, desde))
+                v.setTextViewText(R.id.subtitulo, when {
+                    semana == 0 -> "Próximos 7 días"
+                    semana > 0 -> "Dentro de $semana semana" + (if (semana > 1) "s" else "")
+                    else -> "Hace ${-semana} semana" + (if (semana < -1) "s" else "")
+                })
+            }
 
-            val abrirApp = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), inmutable())
+            val abrirApp = PendingIntent.getActivity(c, 0,
+                Intent(c, MainActivity::class.java).putExtra("seccion", if (modoAyto) "siguiendo" else ""), inmutable())
             v.setOnClickPendingIntent(R.id.bloque_titulo, abrirApp)
             v.setOnClickPendingIntent(R.id.btn_anterior, botonSemana(c, id, -1))
             v.setOnClickPendingIntent(R.id.btn_siguiente, botonSemana(c, id, 1))
             v.setOnClickPendingIntent(R.id.btn_hoy, botonSemana(c, id, 0))
-            v.setViewVisibility(R.id.btn_hoy, if (semana == 0) View.GONE else View.VISIBLE)
+            v.setViewVisibility(R.id.btn_hoy, if (semana == 0 || modoAyto) View.GONE else View.VISIBLE)
             v.setOnClickPendingIntent(R.id.btn_actualizar,
                 PendingIntent.getBroadcast(c, 1, Intent(c, WidgetProvider::class.java).setAction(ACCION_ACTUALIZAR), inmutable()))
 
@@ -100,13 +119,17 @@ class WidgetProvider : AppWidgetProvider() {
 
             val sinSesion = "incidencias" in Prefs.widgetTipos(c, id) && Prefs.token(c) == null
             v.setTextColor(R.id.vacio, sub)
-            v.setTextViewText(R.id.vacio, if (cargando) "Cargando…" else "Sin datos todavía. Pulsa ⟳ para actualizar.")
+            v.setTextViewText(R.id.vacio, when {
+                cargando -> "Cargando…"
+                modoAyto -> "Abre la app, entra en «Ayuntamientos» y marca los que quieres seguir."
+                else -> "Sin datos todavía. Pulsa ⟳ para actualizar."
+            })
 
-            val ts = Prefs.widgetHora(c, id)
+            val ts = if (modoAyto) Prefs.ultimaSincSeguidos(c) else maxOf(Prefs.widgetHora(c, id), Prefs.ultimaSincReferencia(c))
             val pie = when {
                 cargando -> "Actualizando…"
                 sinRed -> "Sin conexión · datos de las " + Fechas.hora(ts)
-                sinSesion -> "Inicia sesión en la app para ver tus incidencias"
+                sinSesion && !modoAyto -> "Inicia sesión en la app para ver tus incidencias"
                 ts > 0 -> "Actualizado a las " + Fechas.hora(ts)
                 else -> ""
             }

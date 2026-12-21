@@ -50,4 +50,32 @@ object Notificador {
             try { nm.notify(999, n) } catch (e: SecurityException) { }
         }
     }
+
+    /** Avisa de publicaciones nuevas en las webs de los ayuntamientos que sigue el usuario. */
+    fun avisarPublicaciones(c: Context, nuevas: List<Publicacion>) {
+        if (nuevas.isEmpty() || !puedeNotificar(c)) return
+        crearCanal(c)
+        val db = Db.de(c)
+        val nm = NotificationManagerCompat.from(c)
+        nuevas.take(3).forEach { p ->
+            val nombre = db.ayuntamiento(p.aytoId)?.nombre ?: "Ayuntamiento"
+            val intent = Intent(c, DetalleActivity::class.java).putExtra("url", p.url).putExtra("titulo", p.titulo)
+            val pi = PendingIntent.getActivity(c, 5000 + (p.aytoId * 31 + p.pid) % 20000, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val n = NotificationCompat.Builder(c, CANAL)
+                .setSmallIcon(R.drawable.ic_notificacion)
+                .setContentTitle(nombre)
+                .setContentText(p.titulo)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(p.titulo + (if (p.resumen.isNotBlank()) "\n" + p.resumen else "")))
+                .setContentIntent(pi).setAutoCancel(true)
+                .build()
+            try { nm.notify(5000 + (p.aytoId * 31 + p.pid) % 20000, n) } catch (e: SecurityException) { }
+        }
+        if (nuevas.size > 3) {
+            val pi = PendingIntent.getActivity(c, 2, Intent(c, MainActivity::class.java).putExtra("seccion", "siguiendo"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val n = NotificationCompat.Builder(c, CANAL).setSmallIcon(R.drawable.ic_notificacion)
+                .setContentTitle("${nuevas.size - 3} publicaciones más").setContentText("Abre la app para verlas")
+                .setContentIntent(pi).setAutoCancel(true).build()
+            try { nm.notify(998, n) } catch (e: SecurityException) { }
+        }
+    }
 }

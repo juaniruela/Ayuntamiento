@@ -6,7 +6,10 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.view.View
 import android.widget.CheckBox
+import android.widget.LinearLayout
+import android.widget.RadioButton
 import android.widget.Spinner
 import android.widget.Toast
 
@@ -35,20 +38,39 @@ class WidgetConfigActivity : Activity() {
         sTema.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf("Claro", "Oscuro", "Azul ayuntamiento"))
         sTema.setSelection(Prefs.widgetTema(this, widgetId))
 
+        val rbAyto = findViewById<RadioButton>(R.id.rb_ayuntamientos)
+        val rbSemana = findViewById<RadioButton>(R.id.rb_semana)
+        val grupoSemana = findViewById<LinearLayout>(R.id.grupo_semana)
+        val grupoAyto = findViewById<LinearLayout>(R.id.grupo_ayto)
+        val sPor = findViewById<Spinner>(R.id.sp_por_ayto)
+        sPor.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, (1..10).map { it.toString() })
+        sPor.setSelection((Prefs.widgetPorAyto(this, widgetId) - 1).coerceIn(0, 9))
+        fun ver() {
+            grupoSemana.visibility = if (rbAyto.isChecked) View.GONE else View.VISIBLE
+            grupoAyto.visibility = if (rbAyto.isChecked) View.VISIBLE else View.GONE
+        }
+        if (Prefs.widgetModo(this, widgetId) == "ayuntamientos") rbAyto.isChecked = true else rbSemana.isChecked = true
+        rbAyto.setOnCheckedChangeListener { _, _ -> ver() }
+        rbSemana.setOnCheckedChangeListener { _, _ -> ver() }
+        ver()
+
         val cbResumen = findViewById<CheckBox>(R.id.cb_resumen)
         cbResumen.isChecked = Prefs.widgetResumen(this, widgetId)
 
         findViewById<Button>(R.id.btn_guardar).setOnClickListener {
             val elegidos = casillas.filter { it.value.isChecked }.keys.toList()
-            if (elegidos.isEmpty()) {
+            if (!rbAyto.isChecked && elegidos.isEmpty()) {
                 Toast.makeText(this, "Elige al menos un contenido", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            Prefs.widgetGuardar(this, widgetId, elegidos, cbResumen.isChecked, sTema.selectedItemPosition)
+            Prefs.widgetGuardar(this, widgetId, if (elegidos.isEmpty()) listOf("eventos") else elegidos, cbResumen.isChecked, sTema.selectedItemPosition)
+            Prefs.widgetModo(this, widgetId, if (rbAyto.isChecked) "ayuntamientos" else "semana")
+            Prefs.widgetPorAyto(this, widgetId, sPor.selectedItemPosition + 1)
             val mgr = AppWidgetManager.getInstance(this)
             WidgetProvider.pintar(this, mgr, widgetId, false, cargando = true)
             Programador.iniciar(this)
             Programador.refrescarWidgetsYa(this)
+            if (rbAyto.isChecked) Programador.seguidosYa(this)
             setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
             finish()
         }

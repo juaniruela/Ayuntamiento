@@ -25,6 +25,19 @@ object Prefs {
     fun ultimaBusquedaVersion(c: Context): Long = p(c).getLong("version_ts", 0L)
     fun ultimaBusquedaVersion(c: Context, v: Long) = p(c).edit().putLong("version_ts", v).apply()
 
+    // ---- Ayuntamientos seguidos ----
+    /** Cada cuántos minutos se actualizan los ayuntamientos seguidos (mínimo 15: límite de Android para tareas periódicas). */
+    fun minutos(c: Context): Int = p(c).getInt("minutos", 60).coerceIn(15, 1440)
+    fun minutos(c: Context, v: Int) = p(c).edit().putInt("minutos", v.coerceIn(15, 1440)).apply()
+    fun avisarPublicaciones(c: Context): Boolean = p(c).getBoolean("avisar_pub", false)
+    fun avisarPublicaciones(c: Context, v: Boolean) = p(c).edit().putBoolean("avisar_pub", v).apply()
+    fun ultimaSincSeguidos(c: Context): Long = p(c).getLong("sinc_seguidos", 0L)
+    fun ultimaSincSeguidos(c: Context, v: Long) = p(c).edit().putLong("sinc_seguidos", v).apply()
+    fun ultimaSincReferencia(c: Context): Long = p(c).getLong("sinc_ref", 0L)
+    fun ultimaSincReferencia(c: Context, v: Long) = p(c).edit().putLong("sinc_ref", v).apply()
+    fun nombreReferencia(c: Context): String = p(c).getString("nombre_ref", "") ?: ""
+    fun nombreReferencia(c: Context, v: String) = p(c).edit().putString("nombre_ref", v).apply()
+
     // ---- Caché de listas (para ver datos sin conexión y para los widgets) ----
     fun cache(c: Context, fuente: Fuente): String? = p(c).getString("cache_" + fuente.name, null)
     fun cache(c: Context, fuente: Fuente, json: String) =
@@ -36,6 +49,12 @@ object Prefs {
     /** Contenidos que muestra el widget: avisos, noticias, eventos, incidencias (se pueden combinar). */
     fun widgetTipos(c: Context, id: Int): List<String> =
         (w(c).getString("w${id}_tipos", null) ?: "eventos,avisos").split(',').filter { it.isNotBlank() }
+    /** Modo del widget: "semana" (agenda del ayuntamiento de referencia) o "ayuntamientos" (últimas publicaciones de los que sigues). */
+    fun widgetModo(c: Context, id: Int): String = w(c).getString("w${id}_modo", "semana") ?: "semana"
+    fun widgetModo(c: Context, id: Int, v: String) = w(c).edit().putString("w${id}_modo", v).apply()
+    /** Publicaciones que se muestran por ayuntamiento en el modo «ayuntamientos». */
+    fun widgetPorAyto(c: Context, id: Int): Int = w(c).getInt("w${id}_por_ayto", 3)
+    fun widgetPorAyto(c: Context, id: Int, v: Int) = w(c).edit().putInt("w${id}_por_ayto", v).apply()
     fun widgetResumen(c: Context, id: Int): Boolean = w(c).getBoolean("w${id}_resumen", true)
     fun widgetTema(c: Context, id: Int): Int = w(c).getInt("w${id}_tema", 0)
     /** Semanas respecto a la actual: 0 = próximos 7 días, 1 = la siguiente, -1 = la anterior… */
@@ -52,7 +71,7 @@ object Prefs {
     fun widgetHora(c: Context, id: Int): Long = w(c).getLong("w${id}_ts", 0L)
     fun widgetBorrar(c: Context, id: Int) {
         val e = w(c).edit()
-        for (k in listOf("tipos", "resumen", "tema", "semana", "json", "clave", "ts")) e.remove("w${id}_$k")
+        for (k in listOf("tipos", "resumen", "tema", "semana", "json", "clave", "ts", "modo", "por_ayto")) e.remove("w${id}_$k")
         e.apply()
     }
 }
