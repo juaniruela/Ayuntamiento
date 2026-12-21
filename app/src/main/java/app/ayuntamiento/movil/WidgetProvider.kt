@@ -92,10 +92,12 @@ class WidgetProvider : AppWidgetProvider() {
                 v.setViewVisibility(R.id.btn_anterior, View.VISIBLE)
                 v.setViewVisibility(R.id.btn_siguiente, View.VISIBLE)
                 v.setTextViewText(R.id.titulo, Semanas.rango(datos, desde))
+                val nSeg = Db.de(c).seguidos().size
+                val extra = if (nSeg > 0) " · +$nSeg ayto." else ""
                 v.setTextViewText(R.id.subtitulo, when {
-                    semana == 0 -> "Próximos 7 días"
-                    semana > 0 -> "Dentro de $semana semana" + (if (semana > 1) "s" else "")
-                    else -> "Hace ${-semana} semana" + (if (semana < -1) "s" else "")
+                    semana == 0 -> "Próximos 7 días$extra"
+                    semana > 0 -> "Dentro de $semana semana" + (if (semana > 1) "s" else "") + extra
+                    else -> "Hace ${-semana} semana" + (if (semana < -1) "s" else "") + extra
                 })
             }
 

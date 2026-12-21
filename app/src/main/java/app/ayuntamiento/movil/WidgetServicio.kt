@@ -22,15 +22,8 @@ class WidgetServicio : RemoteViewsService() {
 
         override fun onDataSetChanged() {
             if (Prefs.widgetModo(c, id) == "ayuntamientos") {
-                val db = Db.de(c)
-                val n = Prefs.widgetPorAyto(c, id)
                 val r = ArrayList<Fila>()
-                for (a in db.seguidos()) {
-                    r.add(Fila(a.nombre, false, null))
-                    val pubs = db.publicaciones(a.id, n)
-                    if (pubs.isEmpty()) r.add(Fila(null, false, null))
-                    for (p in pubs) r.add(Fila(null, false, ItemSemana("publicacion", p.pid, p.titulo, p.resumen, "", p.url), Fechas.dia(p.fecha)))
-                }
+                anadirAyuntamientos(r)
                 filas = r
                 return
             }
@@ -43,7 +36,20 @@ class WidgetServicio : RemoteViewsService() {
                 if (d.items.isEmpty()) r.add(Fila(null, false, null))
                 for (i in d.items) r.add(Fila(null, false, i))
             }
+            anadirAyuntamientos(r)   // además de la agenda, las publicaciones de los ayuntamientos que sigue el usuario
             filas = r
+        }
+
+        /** Un encabezado por ayuntamiento seguido con sus últimas publicaciones. */
+        private fun anadirAyuntamientos(r: ArrayList<Fila>) {
+            val db = Db.de(c)
+            val n = Prefs.widgetPorAyto(c, id)
+            for (a in db.seguidos()) {
+                r.add(Fila("🏛️ " + a.nombre, false, null))
+                val pubs = db.publicaciones(a.id, n)
+                if (pubs.isEmpty()) r.add(Fila(null, false, null))
+                for (p in pubs) r.add(Fila(null, false, ItemSemana("publicacion", p.pid, p.titulo, p.resumen, "", p.url), Fechas.dia(p.fecha)))
+            }
         }
 
         override fun getCount() = filas.size

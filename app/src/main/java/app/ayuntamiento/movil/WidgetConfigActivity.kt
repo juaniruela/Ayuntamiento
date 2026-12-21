@@ -47,7 +47,7 @@ class WidgetConfigActivity : Activity() {
         sPor.setSelection((Prefs.widgetPorAyto(this, widgetId) - 1).coerceIn(0, 9))
         fun ver() {
             grupoSemana.visibility = if (rbAyto.isChecked) View.GONE else View.VISIBLE
-            grupoAyto.visibility = if (rbAyto.isChecked) View.VISIBLE else View.GONE
+            grupoAyto.visibility = View.VISIBLE
         }
         if (Prefs.widgetModo(this, widgetId) == "ayuntamientos") rbAyto.isChecked = true else rbSemana.isChecked = true
         rbAyto.setOnCheckedChangeListener { _, _ -> ver() }
